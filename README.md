@@ -12,7 +12,7 @@ Leaflet.js to display the interactive map
 OpenStreetMap for map tiles and place data
 Overpass API to query live cafe and coffee shop data from OpenStreetMap
 GitHub to store, version, and share the code
-Visual Studio Code (VS Code) as the recommended code editor for running and editing the project
+Visual Studio Code (VS Code) as the code editor for running and editing the project
 What It Does
 Queries live cafe and coffee-shop data from OpenStreetMap using the Overpass API
 Centers the map on downtown Atlanta
