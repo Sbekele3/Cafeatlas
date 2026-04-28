@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Atlanta Coffee Map</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <style>
+      :root {
+        --bg: #f4ede3;
+        --panel: rgba(255, 248, 239, 0.94);
+        --ink: #2f241f;
+        --muted: #6e5a4c;
+        --accent: #8c4f2b;
+        --accent-soft: #d8b496;
+        --line: rgba(140, 79, 43, 0.16);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at top left, rgba(216, 180, 150, 0.55), transparent 28%),
+          linear-gradient(135deg, #f7f2ea, #eadfce 55%, #e1d2bd);
+      }
+
+      .layout {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: minmax(320px, 400px) 1fr;
+      }
+
+      .sidebar {
+        padding: 28px 24px;
+        background: var(--panel);
+        backdrop-filter: blur(10px);
+        border-right: 1px solid var(--line);
+        overflow: auto;
+      }
+
+      .eyebrow {
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+        font-size: 0.76rem;
+        color: var(--accent);
+        margin-bottom: 10px;
+      }
+
+      h1 {
+        margin: 0 0 12px;
+        font-size: clamp(2rem, 4vw, 3rem);
+        line-height: 0.95;
+      }
+
+      p {
+        line-height: 1.5;
+      }
+
+      .meta,
+      form,
+      .results {
+        margin-top: 18px;
+        padding: 16px;
+        border-radius: 18px;
+        background: rgba(140, 79, 43, 0.08);
+      }
+
+      form {
+        display: grid;
+        gap: 12px;
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+        font-size: 0.95rem;
+      }
+
+      input[type="text"],
+      input[type="number"],
+      select {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        font: inherit;
+        background: rgba(255, 255, 255, 0.85);
+      }
+
+      .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      button,
+      .link-button {
+        padding: 10px 14px;
+        border-radius: 999px;
+        border: none;
+        background: var(--accent);
+        color: #fffaf5;
+        font: inherit;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .link-button {
+        display: inline-flex;
+        align-items: center;
+        background: #ede0d1;
+        color: var(--ink);
+      }
+
+      .shop-list {
+        list-style: none;
+        margin: 16px 0 0;
+        padding: 0;
+        display: grid;
+        gap: 10px;
+      }
+
+      .shop-card {
+        padding: 12px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.7);
+        border: 1px solid rgba(140, 79, 43, 0.1);
+      }
+
+      .shop-card strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      .small {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      #map {
+        width: 100%;
+        height: 100vh;
+      }
+
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto minmax(60vh, 1fr);
+        }
+
+        #map {
+          height: 70vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="eyebrow">Flask + Leaflet</div>
+        <h1>Atlanta Coffee Map</h1>
+        <p>Filter coffee spots by search term, neighborhood, roaster status, and website availability.</p>
+
+        <div class="meta">
+          <strong>{{ shops|length }} shown</strong> out of {{ total_shops }} shops<br />
+          Search radius: about {{ radius // 1000 }} km from downtown Atlanta<br />
+          <span class="small">{{ source_note }}</span>
+        </div>
+
+        <form method="get">
+          <label>
+            Search
+            <input type="text" name="search" value="{{ filters.search }}" placeholder="Name, address, or area" />
+          </label>
+
+          <label>
+            Neighborhood
+            <select name="neighborhood">
+              <option value="">All neighborhoods</option>
+              {% for item in neighborhoods %}
+              <option value="{{ item }}" {% if filters.neighborhood == item %}selected{% endif %}>{{ item }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <label>
+            Radius (meters)
+            <input type="number" name="radius" min="1000" step="1000" value="{{ radius }}" />
+          </label>
+
+          <label class="checkbox-row">
+            <input type="checkbox" name="roaster_only" value="1" {% if filters.roaster_only %}checked{% endif %} />
+            Show roasters only
+          </label>
+
+          <label class="checkbox-row">
+            <input type="checkbox" name="has_website" value="1" {% if filters.has_website %}checked{% endif %} />
+            Only shops with websites
+          </label>
+
+          <div class="actions">
+            <button type="submit">Apply Filters</button>
+            <a class="link-button" href="/">Reset</a>
+          </div>
+        </form>
+
+        <section class="results">
+          <strong>Results</strong>
+          <ul class="shop-list">
+            {% for shop in shops %}
+            <li class="shop-card">
+              <strong>{{ shop.name }}</strong>
+              <div>{{ shop.address or "Address unavailable" }}</div>
+              <div class="small">{{ shop.neighborhood or "Atlanta Area" }}</div>
+              <div class="small">
+                {% if shop.roaster %}Roaster{% else %}Cafe{% endif %}
+                {% if shop.website %} • <a href="{{ shop.website }}" target="_blank" rel="noreferrer">Website</a>{% endif %}
+              </div>
+            </li>
+            {% else %}
+            <li class="shop-card">No shops matched these filters.</li>
+            {% endfor %}
+          </ul>
+        </section>
+      </aside>
+
+      <main id="map" aria-label="Map of coffee shops"></main>
+    </div>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script>
+      const map = L.map("map").setView([{{ center.lat }}, {{ center.lon }}], 11);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(map);
+
+      const shops = {{ shops|tojson }};
+      const bounds = [];
+
+      shops.forEach((shop) => {
+        const popupLines = [`<strong>${shop.name}</strong>`];
+        if (shop.address) popupLines.push(shop.address);
+        if (shop.neighborhood) popupLines.push(`<em>${shop.neighborhood}</em>`);
+        if (shop.website) {
+          popupLines.push(`<a href="${shop.website}" target="_blank" rel="noreferrer">Website</a>`);
+        }
+
+        L.marker([shop.lat, shop.lon]).addTo(map).bindPopup(popupLines.join("<br>"));
+        bounds.push([shop.lat, shop.lon]);
+      });
+
+      L.circle([{{ center.lat }}, {{ center.lon }}], {
+        radius: {{ radius }},
+        color: "#8c4f2b",
+        weight: 1,
+        fillColor: "#d8b496",
+        fillOpacity: 0.08
+      }).addTo(map);
+
+      if (bounds.length) {
+        map.fitBounds(bounds, { padding: [30, 30] });
+      }
+    </script>
+  </body>
+</html>

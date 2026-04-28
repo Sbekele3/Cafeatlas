@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Atlanta Coffee Map</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f5efe6;
+        --panel: rgba(255, 250, 242, 0.94);
+        --ink: #2f241f;
+        --accent: #8c4f2b;
+        --accent-soft: #d8b496;
+      }
+
+      body {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at top left, rgba(216, 180, 150, 0.55), transparent 28%),
+          linear-gradient(135deg, #f7f2ea, #eadfce 55%, #e1d2bd);
+      }
+
+      .layout {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: minmax(280px, 360px) 1fr;
+      }
+
+      .sidebar {
+        box-sizing: border-box;
+        padding: 28px 24px;
+        background: var(--panel);
+        backdrop-filter: blur(10px);
+        border-right: 1px solid rgba(140, 79, 43, 0.15);
+      }
+
+      .eyebrow {
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+        font-size: 0.76rem;
+        color: var(--accent);
+        margin-bottom: 10px;
+      }
+
+      h1 {
+        margin: 0 0 12px;
+        font-size: clamp(2rem, 4vw, 3rem);
+        line-height: 0.95;
+      }
+
+      p {
+        line-height: 1.5;
+      }
+
+      .meta {
+        margin-top: 20px;
+        padding: 16px;
+        border-radius: 16px;
+        background: rgba(140, 79, 43, 0.08);
+      }
+
+      .shop-list {
+        margin-top: 22px;
+        padding-left: 18px;
+        max-height: 44vh;
+        overflow: auto;
+      }
+
+      .shop-list li {
+        margin-bottom: 8px;
+      }
+
+      #map {
+        width: 100%;
+        height: 100vh;
+      }
+
+      @media (max-width: 860px) {
+        .layout {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto minmax(60vh, 1fr);
+        }
+
+        #map {
+          height: 70vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="eyebrow">Python Generated</div>
+        <h1>Atlanta Coffee Map</h1>
+        <p>
+          A quick visual guide to coffee spots in and around Atlanta. Click a marker
+          for details, and use the search built into your browser to jump to a shop name.
+        </p>
+        <div class="meta">
+          <strong>6 shops</strong><br />
+          Search radius: about 25 km from downtown Atlanta<br />
+          Data source: Curated starter data because live fetch failed (Unable to fetch data from Overpass: &lt;urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1096)&gt;)
+        </div>
+        <ol class="shop-list">
+          <li>East Pole Coffee Co.</li><li>Brash Coffee</li><li>Chrome Yellow Trading Co.</li><li>Dancing Goats Coffee Bar</li><li>Rev Coffee</li><li>Academy Coffee</li>
+        </ol>
+      </aside>
+      <main id="map" aria-label="Map of coffee shops"></main>
+    </div>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script>
+      const map = L.map("map").setView([33.749, -84.388], 11);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(map);
+
+      const markers = [{"name": "East Pole Coffee Co.", "lat": 33.8061, "lon": -84.3616, "popupHtml": "<strong>East Pole Coffee Co.</strong><br>255 Ottley Dr NE, Atlanta, GA<br><em>Buckhead</em><br><a href=\"https://eastpole.coffee\" target=\"_blank\" rel=\"noreferrer\">Website</a><br><em>Starter data</em>"}, {"name": "Brash Coffee", "lat": 33.8417, "lon": -84.3798, "popupHtml": "<strong>Brash Coffee</strong><br>1168 Howell Mill Rd NW, Atlanta, GA<br><em>West Midtown</em><br><a href=\"https://brash.coffee\" target=\"_blank\" rel=\"noreferrer\">Website</a><br><em>Starter data</em>"}, {"name": "Chrome Yellow Trading Co.", "lat": 33.7833, "lon": -84.379, "popupHtml": "<strong>Chrome Yellow Trading Co.</strong><br>501 Edgewood Ave SE, Atlanta, GA<br><em>Old Fourth Ward</em><br><a href=\"https://chromeyellow.coffee\" target=\"_blank\" rel=\"noreferrer\">Website</a><br><em>Starter data</em>"}, {"name": "Dancing Goats Coffee Bar", "lat": 33.7727, "lon": -84.3521, "popupHtml": "<strong>Dancing Goats Coffee Bar</strong><br>650 North Ave NE, Atlanta, GA<br><em>Poncey-Highland</em><br><a href=\"https://dancinggoats.com\" target=\"_blank\" rel=\"noreferrer\">Website</a><br><em>Starter data</em>"}, {"name": "Rev Coffee", "lat": 33.8835, "lon": -84.472, "popupHtml": "<strong>Rev Coffee</strong><br>1680 Spring Rd SE, Smyrna, GA<br><em>Smyrna</em><br><a href=\"https://revcoffee.com\" target=\"_blank\" rel=\"noreferrer\">Website</a><br><em>Starter data</em>"}, {"name": "Academy Coffee", "lat": 33.7577, "lon": -84.3651, "popupHtml": "<strong>Academy Coffee</strong><br>622 McDonough Blvd SE, Atlanta, GA<br><em>Peoplestown</em><br><a href=\"https://www.academycoffeeatl.com\" target=\"_blank\" rel=\"noreferrer\">Website</a><br><em>Starter data</em>"}];
+      markers.forEach((shop) => {
+        L.marker([shop.lat, shop.lon]).addTo(map).bindPopup(shop.popupHtml);
+      });
+
+      L.circle([33.749, -84.388], {
+        radius: 25000,
+        color: "#8c4f2b",
+        weight: 1,
+        fillColor: "#d8b496",
+        fillOpacity: 0.08,
+      }).addTo(map);
+    </script>
+  </body>
+</html>
